@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>人脸识别小助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: white;
+            min-height: 100vh;
+            padding: 15px;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 2.2rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            color: #FFD700;
+        }
+        
+        .intro {
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: #e6e6e6;
+        }
+        
+        .panel {
+            display: none;
+            background-color: rgba(255, 255, 255, 0.15);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+        
+        .active {
+            display: block;
+        }
+        
+        .video-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            margin: 0 auto 15px;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            aspect-ratio: 4/3;
+        }
+        
+        video, .photo-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            background-color: #000;
+            transform: scaleX(-1); /* 镜像翻转 */
+            object-fit: cover;
+        }
+        
+        .face-frame {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70%;
+            height: 70%;
+            border: 3px dashed #FFD700;
+            border-radius: 10px;
+            pointer-events: none;
+        }
+        
+        .capture-btn {
+            display: block;
+            margin: 20px auto;
+            padding: 16px 35px;
+            background: linear-gradient(to right, #FF416C, #FF4B2B);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(255, 75, 43, 0.4);
+            transition: all 0.3s ease;
+            min-height: 60px;
+            min-width: 180px;
+            touch-action: manipulation;
+        }
+        
+        .capture-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(255, 75, 43, 0.6);
+        }
+        
+        .capture-btn:active {
+            transform: translateY(1px);
+        }
+        
+        .input-group {
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 1.3rem;
+        }
+        
+        .input-group input {
+            padding: 16px 25px;
+            width: 90%;
+            max-width: 400px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            background: white;
+            color: #333;
+            touch-action: manipulation;
+        }
+        
+        .feature-points {
+            position: relative;
+            margin: 20px auto;
+            width: 100%;
+            max-width: 600px;
+        }
+        
+        .feature-canvas {
+            width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            background-color: #000;
+        }
+        
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .action-btn {
+            padding: 16px 30px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            min-height: 60px;
+            min-width: 160px;
+            touch-action: manipulation;
+        }
+        
+        .continue-btn {
+            background: linear-gradient(to right, #00b09b, #96c93d);
+            color: white;
+        }
+        
+        .identify-btn {
+            background: linear-gradient(to right, #4A00E0, #8E2DE2);
+            color: white;
+        }
+        
+        .result-panel {
+            text-align: center;
+            padding: 20px;
+            background-color: rgba(255, 255, 255, 0.15);
+            border-radius: 15px;
+            margin-top: 20px;
+        }
+        
+        .match-percentage {
+            font-size: 3.5rem;
+            font-weight: bold;
+            margin: 20px 0;
+            color: #FFD700;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .match-text {
+            font-size: 1.4rem;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        
+        .face-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        
+        .face-item {
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            width: 150px;
+            position: relative;
+        }
+        
+        .face-item img {
+            width: 100%;
+            border-radius: 5px;
+            margin-bottom: 5px;
+        }
+        
+        .delete-face-btn {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #FF416C;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+        
+        .status-message {
+            text-align: center;
+            margin: 15px 0;
+            font-size: 1.2rem;
+            color: #FFD700;
+        }
+        
+        .result-details {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .result-item {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            min-width: 220px;
+            flex: 1;
+        }
+        
+        .result-label {
+            font-size: 1.1rem;
+            color: #ccc;
+            margin-bottom: 5px;
+        }
+        
+        .result-value {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+            letter-spacing: 0.5px;
+        }
+        
+        .model-status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        
+        .status-loading {
+            background: rgba(255, 249, 230, 0.2);
+            color: #FFD700;
+        }
+        
+        .status-success {
+            background: rgba(232, 248, 240, 0.2);
+            color: #96c93d;
+        }
+        
+        .status-error {
+            background: rgba(253, 237, 237, 0.2);
+            color: #FF416C;
+        }
+        
+        .detection-info {
+            text-align: center;
+            margin: 10px 0;
+            color: #FFD700;
+            font-size: 1.2rem;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 20px;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1.2rem;
+        }
+        
+        .feature-title {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #FFD700;
+            font-size: 1.3rem;
+        }
+        
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        
+        .step {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 15px;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+        
+        .step.active {
+            background: #FFD700;
+            color: #333;
+        }
+        
+        .step-line {
+            width: 50px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.3);
+            margin-top: 15px;
+        }
+        
+        .step-label {
+            text-align: center;
+            margin-top: 5px;
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.8);
+        }
+        
+        .name-display {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.7);
+            margin: 10px 0;
+            padding: 10px 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            display: inline-block;
+        }
+        
+        .primary-name {
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.7);
+            margin: 10px 0;
+            padding: 12px 25px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 10px;
+            display: inline-block;
+        }
+        
+        .emotion-display {
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .result-title {
+            text-align: center;
+            font-size: 2rem;
+            color: #FFD700;
+            margin-bottom: 15px;
+            font-weight: bold;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+        }
+        
+        .permission-guide {
+            text-align: center;
+            margin: 20px 0;
+            padding: 15px;
+            background-color: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+        
+        .permission-guide h3 {
+            color: #FFD700;
+            margin-bottom: 10px;
+        }
+
+        /* 平板横屏优化 */
+        @media (min-width: 768px) and (orientation: landscape) {
+            .container {
+                padding: 25px;
+            }
+            
+            h1 {
+                font-size: 2.5rem;
+            }
+            
+            .intro {
+                font-size: 1.2rem;
+            }
+            
+            .video-container {
+                max-width: 600px;
+            }
+            
+            .action-buttons {
+                gap: 30px;
+            }
+            
+            .action-btn {
+                min-width: 180px;
+            }
+        }
+
+        /* 平板竖屏优化 */
+        @media (min-width: 768px) and (orientation: portrait) {
+            .container {
+                max-width: 90%;
+            }
+            
+            .video-container {
+                max-width: 600px;
+            }
+            
+            .action-buttons {
+                gap: 25px;
+            }
+            
+            .action-btn {
+                min-width: 170px;
+            }
+        }
+
+        /* 大屏平板优化 */
+        @media (min-width: 1024px) {
+            .container {
+                max-width: 1000px;
+            }
+            
+            .video-container {
+                max-width: 700px;
+            }
+            
+            .action-buttons {
+                gap: 35px;
+            }
+            
+            .action-btn {
+                min-width: 200px;
+            }
+        }
+
+        /* 小屏设备优化 */
+        @media (max-width: 480px) {
+            .container {
+                padding: 15px;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .intro {
+                font-size: 1rem;
+            }
+            
+            .capture-btn, .action-btn {
+                padding: 14px 25px;
+                font-size: 1.1rem;
+                min-height: 55px;
+            }
+            
+            .video-container {
+                max-width: 100%;
+            }
+            
+            .result-item {
+                min-width: 100%;
+            }
+            
+            .face-item {
+                width: 130px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>人脸识别小助手</h1>
+        <div class="intro">
+            体验AI技术实现实时人脸检测与识别
+        </div>
+        
+        <!-- 模型状态 -->
+        <div id="model-status" class="model-status status-loading">
+            正在加载AI模型...
+        </div>
+        
+        <!-- 权限使用指南 -->
+        <div id="permission-guide" class="permission-guide">
+            <h3>摄像头使用说明</h3>
+            <p>为了正常使用人脸识别功能，请确保：</p>
+            <p>1. 已授权此网页使用摄像头权限</p>
+            <p>2. 使用HTTPS协议访问（华为平板要求）</p>
+            <p>3. 使用Chrome、Edge或华为浏览器等现代浏览器</p>
+        </div>
+        
+        <!-- 主界面 -->
+        <div id="main-panel" class="panel active">
+            <div class="action-buttons">
+                <button id="collect-btn" class="action-btn continue-btn">开始采集人脸</button>
+                <button id="identify-main-btn" class="action-btn identify-btn">开始识别人脸</button>
+            </div>
+            
+            <div class="face-list" id="face-list">
+                <div class="empty-state" id="empty-state">
+                    尚未采集任何人脸，请点击"开始采集人脸"按钮添加人脸数据
+                </div>
+            </div>
+        </div>
+        
+        <!-- 采集界面 -->
+        <div id="collect-panel" class="panel">
+            <div class="step-indicator">
+                <div class="step active">1</div>
+                <div class="step-line"></div>
+                <div class="step">2</div>
+                <div class="step-line"></div>
+                <div class="step">3</div>
+            </div>
+            <div class="step-label">
+                <span style="margin-right: 70px;">检测人脸</span>
+                <span style="margin-right: 70px;">输入姓名</span>
+                <span>保存数据</span>
+            </div>
+            
+            <div class="video-container">
+                <video id="video" autoplay playsinline></video>
+                <div class="face-frame"></div>
+                <canvas id="collect-canvas" class="canvas-overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;"></canvas>
+            </div>
+            
+            <div class="detection-info" id="detection-info">
+                请确保面部在摄像头范围内，系统将自动检测人脸
+            </div>
+            
+            <button id="capture-btn" class="capture-btn" disabled>去采集</button>
+            
+            <div id="name-input" class="input-group" style="display: none;">
+                <label for="face-name">请输入即将采集的人脸姓名：</label>
+                <input type="text" id="face-name" placeholder="例如：张三">
+                <button id="save-name-btn" class="capture-btn" style="margin-top: 15px;">保存姓名</button>
+            </div>
+            
+            <div id="feature-points" class="feature-points" style="display: none;">
+                <div class="feature-title">人脸特征点标注</div>
+                <canvas id="feature-canvas" class="feature-canvas"></canvas>
+                <div class="status-message">正在分析面部特征...</div>
+            </div>
+            
+            <div id="collect-success" style="display: none;">
+                <div class="status-message">采集成功！人脸信息已保存</div>
+                <div class="action-buttons">
+                    <button id="continue-collect-btn" class="action-btn continue-btn">继续录入</button>
+                    <button id="go-to-identify-btn" class="action-btn identify-btn">去识别</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 识别界面 -->
+        <div id="identify-panel" class="panel">
+            <div class="video-container">
+                <video id="identify-video" autoplay playsinline></video>
+                <div class="face-frame"></div>
+                <canvas id="identify-canvas" class="canvas-overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;"></canvas>
+            </div>
+            
+            <button id="identify-capture-btn" class="capture-btn" disabled>拍照识别</button>
+            
+            <div id="identify-result" class="result-panel" style="display: none;">
+                <div class="result-title">匹配结果</div>
+                <div class="match-percentage" id="match-percentage">0%</div>
+                
+                <div class="result-details">
+                    <div class="result-item">
+                        <div class="result-label">性别</div>
+                        <div class="result-value" id="gender-result">未知</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">情绪</div>
+                        <div class="result-value" id="emotion-result">未知</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">匹配人脸</div>
+                        <div class="primary-name" id="primary-face">未知</div>
+                    </div>
+                </div>
+                
+                <div class="match-text" id="match-text">正在分析...</div>
+                
+                <div class="action-buttons">
+                    <button id="identify-again-btn" class="action-btn continue-btn">继续识别</button>
+                    <button id="back-to-main-btn" class="action-btn identify-btn">返回首页</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 引入face-api.js库 -->
+    <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    
+    <script>
+        // 获取DOM元素
+        const mainPanel = document.getElementById('main-panel');
+        const collectPanel = document.getElementById('collect-panel');
+        const identifyPanel = document.getElementById('identify-panel');
+        const modelStatus = document.getElementById('model-status');
+        const detectionInfo = document.getElementById('detection-info');
+        const emptyState = document.getElementById('empty-state');
+        const permissionGuide = document.getElementById('permission-guide');
+        
+        const collectBtn = document.getElementById('collect-btn');
+        const identifyMainBtn = document.getElementById('identify-main-btn');
+        const captureBtn = document.getElementById('capture-btn');
+        const saveNameBtn = document.getElementById('save-name-btn');
+        const continueCollectBtn = document.getElementById('continue-collect-btn');
+        const goToIdentifyBtn = document.getElementById('go-to-identify-btn');
+        const identifyCaptureBtn = document.getElementById('identify-capture-btn');
+        const identifyAgainBtn = document.getElementById('identify-again-btn');
+        const backToMainBtn = document.getElementById('back-to-main-btn');
+        
+        const video = document.getElementById('video');
+        const identifyVideo = document.getElementById('identify-video');
+        const nameInput = document.getElementById('name-input');
+        const featurePoints = document.getElementById('feature-points');
+        const collectSuccess = document.getElementById('collect-success');
+        const identifyResult = document.getElementById('identify-result');
+        const faceList = document.getElementById('face-list');
+        const faceNameInput = document.getElementById('face-name');
+        const matchPercentage = document.getElementById('match-percentage');
+        const matchText = document.getElementById('match-text');
+        const genderResult = document.getElementById('gender-result');
+        const emotionResult = document.getElementById('emotion-result');
+        const primaryFace = document.getElementById('primary-face');
+        
+        const featureCanvas = document.getElementById('feature-canvas');
+        const featureCtx = featureCanvas.getContext('2d');
+        const collectCanvas = document.getElementById('collect-canvas');
+        const collectCtx = collectCanvas.getContext('2d');
+        const identifyCanvas = document.getElementById('identify-canvas');
+        const identifyCtx = identifyCanvas.getContext('2d');
+        
+        // 存储采集的人脸数据
+        let faceData = JSON.parse(localStorage.getItem('faceData')) || [];
+        let registeredFaceDescriptors = [];
+        let faceMatcher = null;
+        let isCollecting = false;
+        let isIdentifying = false;
+        let currentFrameMatches = []; // 存储当前帧的匹配结果
+        
+        // 性别和情绪的中文映射
+        const genderMap = {
+            'female': '女性',
+            'male': '男性'
+        };
+        
+        const emotionMap = {
+            'neutral': '😊 平静',
+            'happy': '😃 高兴',
+            'sad': '😟 伤心',
+            'angry': '😠 生气',
+            'fearful': '😨 恐惧',
+            'disgusted': '🤢 厌恶',
+            'surprised': '😲 惊讶'
+        };
+        
+        // 初始化函数
+        async function init() {
+            try {
+                // 加载AI模型
+                modelStatus.textContent = "正在加载人脸检测模型...";
+                await faceapi.nets.tinyFaceDetector.loadFromUri('https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights/');
+                
+                modelStatus.textContent = "正在加载特征点模型...";
+                await faceapi.nets.faceLandmark68Net.loadFromUri('https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights/');
+                
+                modelStatus.textContent = "正在加载表情识别模型...";
+                await faceapi.nets.faceExpressionNet.loadFromUri('https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights/');
+                
+                modelStatus.textContent = "正在加载年龄性别模型...";
+                await faceapi.nets.ageGenderNet.loadFromUri('https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights/');
+                
+                modelStatus.textContent = "正在加载人脸识别模型...";
+                await faceapi.nets.faceRecognitionNet.loadFromUri('https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights/');
+                
+                // 模型加载成功
+                modelStatus.className = 'model-status status-success';
+                modelStatus.textContent = "AI模型加载成功！";
+                
+                // 加载已保存的人脸数据
+                loadFaceDescriptors();
+                
+                // 检查是否支持摄像头
+                checkCameraSupport();
+                
+            } catch (error) {
+                console.error('模型加载失败:', error);
+                modelStatus.className = 'model-status status-error';
+                modelStatus.textContent = "模型加载失败，请刷新页面重试";
+            }
+        }
+        
+        // 检查摄像头支持
+        async function checkCameraSupport() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                modelStatus.className = 'model-status status-error';
+                modelStatus.textContent = "您的设备不支持摄像头访问";
+                return false;
+            }
+            
+            try {
+                // 尝试获取摄像头权限
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                // 立即停止流，我们只是测试权限
+                stream.getTracks().forEach(track => track.stop());
+                
+                modelStatus.textContent = "摄像头权限已获取，可以正常使用";
+                permissionGuide.style.display = 'none';
+                return true;
+            } catch (error) {
+                console.error('摄像头权限检查失败:', error);
+                modelStatus.className = 'model-status status-error';
+                modelStatus.textContent = "摄像头权限未获取，请授权后刷新页面";
+                return false;
+            }
+        }
+        
+        // 加载已保存的人脸描述符
+        function loadFaceDescriptors() {
+            registeredFaceDescriptors = [];
+            faceData.forEach(face => {
+                if (face.descriptor) {
+                    // 将存储的数组转换回Float32Array
+                    const descriptor = new Float32Array(face.descriptor);
+                    registeredFaceDescriptors.push(new faceapi.LabeledFaceDescriptors(face.name, [descriptor]));
+                }
+            });
+            
+            // 创建人脸匹配器
+            if (registeredFaceDescriptors.length > 0) {
+                faceMatcher = new faceapi.FaceMatcher(registeredFaceDescriptors, 0.6);
+            }
+            
+            renderFaceList();
+        }
+        
+        // 显示已采集的人脸
+        function renderFaceList() {
+            faceList.innerHTML = '';
+            
+            if (faceData.length === 0) {
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            emptyState.style.display = 'none';
+            
+            faceData.forEach((face, index) => {
+                const faceItem = document.createElement('div');
+                faceItem.className = 'face-item';
+                faceItem.innerHTML = `
+                    <button class="delete-face-btn" data-index="${index}">×</button>
+                    <img src="${face.image}" alt="${face.name}">
+                    <div class="name-display">${face.name}</div>
+                `;
+                faceList.appendChild(faceItem);
+            });
+            
+            // 添加删除事件监听
+            document.querySelectorAll('.delete-face-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const index = parseInt(this.getAttribute('data-index'));
+                    deleteFace(index);
+                });
+            });
+        }
+        
+        // 删除人脸数据
+        function deleteFace(index) {
+            if (confirm(`确定要删除 ${faceData[index].name} 的人脸数据吗？`)) {
+                faceData.splice(index, 1);
+                localStorage.setItem('faceData', JSON.stringify(faceData));
+                loadFaceDescriptors();
+            }
+        }
+        
+        // 绘制人脸检测结果（采集界面）
+        function drawDetectionResults(ctx, detections, displaySize) {
+            // 调整检测结果尺寸以适应显示
+            const resizedDetections = faceapi.resizeResults(detections, displaySize);
+            
+            // 清除画布
+            ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+            
+            // 绘制蓝色边界框
+            ctx.strokeStyle = '#3498db';
+            ctx.lineWidth = 3;
+            resizedDetections.forEach(detection => {
+                const box = detection.detection.box;
+                ctx.strokeRect(box.x, box.y, box.width, box.height);
+                
+                // 绘制人脸序号
+                ctx.fillStyle = '#3498db';
+                ctx.font = 'bold 18px Arial';
+                ctx.fillText(`人脸 ${resizedDetections.indexOf(detection) + 1}`, box.x, box.y - 10);
+            });
+            
+            // 绘制68个特征点
+            resizedDetections.forEach(detection => {
+                const landmarks = detection.landmarks;
+                
+                // 绘制特征点连线
+                ctx.strokeStyle = '#9b59b6';
+                ctx.lineWidth = 2;
+                drawLandmarks(ctx, landmarks.positions, true);
+                
+                // 绘制特征点
+                ctx.fillStyle = '#e74c3c';
+                landmarks.positions.forEach(point => {
+                    ctx.beginPath();
+                    ctx.arc(point.x, point.y, 3, 0, 2 * Math.PI);
+                    ctx.fill();
+                });
+            });
+            
+            return resizedDetections;
+        }
+        
+        // 绘制识别结果（识别界面）- 修复姓名重影问题
+        function drawIdentificationResults(ctx, detections, displaySize) {
+            // 调整检测结果尺寸以适应显示
+            const resizedDetections = faceapi.resizeResults(detections, displaySize);
+            
+            // 清除画布
+            ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+            
+            // 绘制蓝色边界框
+            ctx.strokeStyle = '#3498db';
+            ctx.lineWidth = 3;
+            resizedDetections.forEach(detection => {
+                const box = detection.detection.box;
+                ctx.strokeRect(box.x, box.y, box.width, box.height);
+            });
+            
+            // 绘制68个特征点
+            resizedDetections.forEach(detection => {
+                const landmarks = detection.landmarks;
+                
+                // 绘制特征点连线
+                ctx.strokeStyle = '#9b59b6';
+                ctx.lineWidth = 2;
+                drawLandmarks(ctx, landmarks.positions, true);
+                
+                // 绘制特征点
+                ctx.fillStyle = '#e74c3c';
+                landmarks.positions.forEach(point => {
+                    ctx.beginPath();
+                    ctx.arc(point.x, point.y, 3, 0, 2 * Math.PI);
+                    ctx.fill();
+                });
+            });
+            
+            // 清空当前帧匹配结果
+            currentFrameMatches = [];
+            
+            // 识别人脸（如果已注册）- 修复姓名重影问题
+            if (faceMatcher && detections.length > 0) {
+                resizedDetections.forEach(detection => {
+                    const bestMatch = faceMatcher.findBestMatch(detection.descriptor);
+                    if (bestMatch.distance < 0.6) {
+                        const box = detection.detection.box;
+                        
+                        // 存储当前帧匹配结果
+                        currentFrameMatches.push({
+                            detection: detection,
+                            bestMatch: bestMatch
+                        });
+                        
+                        // 绘制姓名背景
+                        ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                        const textWidth = ctx.measureText(`${bestMatch.label} (${((1 - bestMatch.distance) * 100).toFixed(1)}%)`).width;
+                        ctx.fillRect(box.x, box.y - 30, textWidth + 10, 25);
+                        
+                        // 绘制姓名文本 - 修复重影问题
+                        ctx.fillStyle = '#00b09b';
+                        ctx.font = 'bold 16px Arial';
+                        ctx.fillText(
+                            `${bestMatch.label} (${((1 - bestMatch.distance) * 100).toFixed(1)}%)`, 
+                            box.x + 5, 
+                            box.y - 12
+                        );
+                    }
+                });
+            }
+            
+            return resizedDetections;
+        }
+        
+        // 绘制特征点的辅助函数 - 增强版：区分点和连线
+        function drawLandmarks(ctx, points, drawLines = false) {
+            // 先绘制连线（如果启用）
+            if (drawLines) {
+                ctx.strokeStyle = '#9b59b6'; // 连线颜色
+                ctx.lineWidth = 2;
+                
+                // 绘制下巴轮廓
+                ctx.beginPath();
+                for (let i = 0; i < 17; i++) {
+                    if (i === 0) {
+                        ctx.moveTo(points[i].x, points[i].y);
+                    } else {
+                        ctx.lineTo(points[i].x, points[i].y);
+                    }
+                }
+                ctx.stroke();
+                
+                // 绘制左眉毛
+                ctx.beginPath();
+                for (let i = 17; i < 22; i++) {
+                    if (i === 17) {
+                        ctx.moveTo(points[i].x, points[i].y);
+                    } else {
+                        ctx.lineTo(points[i].x, points[i].y);
+                    }
+                }
+                ctx.stroke();
+                
+                // 绘制右眉毛
+                ctx.beginPath();
+                for (let i = 22; i < 27; i++) {
+                    if (i === 22) {
+                        ctx.moveTo(points[i].x, points[i].y);
+                    } else {
+                        ctx.lineTo(points[i].x, points[i].y);
+                    }
+                }
+                ctx.stroke();
+                
+                // 绘制鼻子
+                ctx.beginPath();
+                for (let i = 27; i < 36; i++) {
+                    if (i === 27) {
+                        ctx.moveTo(points[i].x, points[i].y);
+                    } else {
+                        ctx.lineTo(points[i].x, points[i].y);
+                    }
+                }
+                ctx.stroke();
+                
+                // 绘制左眼
+                ctx.beginPath();
+                for (let i = 36; i < 42; i++) {
+                    if (i === 36) {
+                        ctx.moveTo(points[i].x, points[i].y);
+                    } else {
+                        ctx.lineTo(points[i].x, points[i].y);
+                    }
+                }
+                ctx.closePath();
+                ctx.stroke();
+                
+                // 绘制右眼
+                ctx.beginPath();
+                for (let i = 42; i < 48; i++) {
+                    if (i === 42) {
+                        ctx.moveTo(points[i].x, points[i].y);
+                    } else {
+                        ctx.lineTo(points[i].x, points[i].y);
+                    }
+                }
+                ctx.closePath();
+                ctx.stroke();
+                
+                // 绘制嘴唇
+                ctx.beginPath();
+                for (let i = 48; i < 60; i++) {
+                    if (i === 48) {
+                        ctx.moveTo(points[i].x, points[i].y);
+                    } else {
+                        ctx.lineTo(points[i].x, points[i].y);
+                    }
+                }
+                ctx.closePath();
+                ctx.stroke();
+                
+                // 绘制嘴唇内轮廓
+                ctx.beginPath();
+                for (let i = 60; i < 68; i++) {
+                    if (i === 60) {
+                        ctx.moveTo(points[i].x, points[i].y);
+                    } else {
+                        ctx.lineTo(points[i].x, points[i].y);
+                    }
+                }
+                ctx.closePath();
+                ctx.stroke();
+            }
+        }
+        
+        // 实时人脸检测（采集界面）
+        async function detectFacesForCollection() {
+            if (!isCollecting) return;
+            
+            try {
+                // 执行人脸检测
+                const detections = await faceapi
+                    .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions())
+                    .withFaceLandmarks()
+                    .withFaceDescriptors();
+                
+                // 设置画布尺寸与视频一致
+                if (collectCanvas.width !== video.videoWidth || collectCanvas.height !== video.videoHeight) {
+                    collectCanvas.width = video.videoWidth;
+                    collectCanvas.height = video.videoHeight;
+                    faceapi.matchDimensions(collectCanvas, { width: video.videoWidth, height: video.videoHeight });
+                }
+                
+                // 绘制检测结果
+                drawDetectionResults(collectCtx, detections, { width: video.videoWidth, height: video.videoHeight });
+                
+                // 更新检测状态
+                if (detections.length > 0) {
+                    captureBtn.disabled = false;
+                    captureBtn.textContent = "去采集";
+                    detectionInfo.textContent = `检测到 ${detections.length} 张人脸，点击"去采集"按钮进行采集`;
+                } else {
+                    captureBtn.disabled = true;
+                    captureBtn.textContent = "未检测到人脸";
+                    detectionInfo.textContent = "请确保面部在摄像头范围内，系统将自动检测人脸";
+                }
+                
+            } catch (error) {
+                console.error('人脸检测错误:', error);
+            }
+            
+            // 继续检测
+            if (isCollecting) {
+                setTimeout(() => detectFacesForCollection(), 100);
+            }
+        }
+        
+        // 实时人脸检测（识别界面）- 使用修复后的绘制函数
+        async function detectFacesForIdentification() {
+            if (!isIdentifying) return;
+            
+            try {
+                // 执行人脸检测
+                const detections = await faceapi
+                    .detectAllFaces(identifyVideo, new faceapi.TinyFaceDetectorOptions())
+                    .withFaceLandmarks()
+                    .withFaceExpressions()
+                    .withAgeAndGender()
+                    .withFaceDescriptors();
+                
+                // 设置画布尺寸与视频一致
+                if (identifyCanvas.width !== identifyVideo.videoWidth || identifyCanvas.height !== identifyVideo.videoHeight) {
+                    identifyCanvas.width = identifyVideo.videoWidth;
+                    identifyCanvas.height = identifyVideo.videoHeight;
+                    faceapi.matchDimensions(identifyCanvas, { width: identifyVideo.videoWidth, height: identifyVideo.videoHeight });
+                }
+                
+                // 绘制检测结果 - 使用修复后的函数
+                const resizedDetections = drawIdentificationResults(identifyCtx, detections, { 
+                    width: identifyVideo.videoWidth, 
+                    height: identifyVideo.videoHeight 
+                });
+                
+                // 更新检测状态
+                if (detections.length > 0) {
+                    identifyCaptureBtn.disabled = false;
+                    identifyCaptureBtn.textContent = "拍照识别";
+                } else {
+                    identifyCaptureBtn.disabled = true;
+                    identifyCaptureBtn.textContent = "未检测到人脸";
+                }
+                
+            } catch (error) {
+                console.error('人脸检测错误:', error);
+            }
+            
+            // 继续检测
+            if (isIdentifying) {
+                setTimeout(() => detectFacesForIdentification(), 100);
+            }
+        }
+        
+        // 获取摄像头流 - 华为平板兼容版本
+        async function getCameraStream() {
+            try {
+                // 首先尝试使用前置摄像头
+                let stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: 'user',
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    }
+                });
+                return stream;
+            } catch (err) {
+                console.log("前置摄像头获取失败，尝试后置摄像头:", err);
+                
+                try {
+                    // 尝试后置摄像头
+                    let stream = await navigator.mediaDevices.getUserMedia({
+                        video: {
+                            facingMode: { exact: 'environment' },
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 }
+                        }
+                    });
+                    return stream;
+                } catch (err2) {
+                    console.log("后置摄像头获取失败，尝试通用摄像头:", err2);
+                    
+                    try {
+                        // 最后尝试不指定摄像头类型
+                        let stream = await navigator.mediaDevices.getUserMedia({
+                            video: {
+                                width: { ideal: 1280 },
+                                height: { ideal: 720 }
+                            }
+                        });
+                        return stream;
+                    } catch (err3) {
+                        console.log("所有摄像头获取尝试都失败:", err3);
+                        throw new Error("无法访问摄像头，请确保已授权摄像头权限！");
+                    }
+                }
+            }
+        }
+        
+        // 切换到采集界面
+        collectBtn.addEventListener('click', async () => {
+            mainPanel.classList.remove('active');
+            collectPanel.classList.add('active');
+            
+            try {
+                // 使用改进的摄像头获取方法
+                const stream = await getCameraStream();
+                video.srcObject = stream;
+                
+                // 等待视频加载
+                video.onloadedmetadata = () => {
+                    // 设置画布尺寸
+                    collectCanvas.width = video.videoWidth;
+                    collectCanvas.height = video.videoHeight;
+                    
+                    // 开始人脸检测
+                    isCollecting = true;
+                    detectFacesForCollection();
+                };
+                
+            } catch (err) {
+                console.error("无法访问摄像头: ", err);
+                alert("无法访问摄像头，请确保：\n1. 已授权摄像头权限\n2. 使用HTTPS协议访问\n3. 使用现代浏览器如Chrome或Edge");
+                // 返回主界面
+                collectPanel.classList.remove('active');
+                mainPanel.classList.add('active');
+            }
+        });
+        
+        // 切换到识别界面
+        identifyMainBtn.addEventListener('click', async () => {
+            if (faceData.length === 0) {
+                alert("请先采集至少一张人脸！");
+                return;
+            }
+            
+            mainPanel.classList.remove('active');
+            identifyPanel.classList.add('active');
+            
+            try {
+                // 使用改进的摄像头获取方法
+                const stream = await getCameraStream();
+                identifyVideo.srcObject = stream;
+                
+                // 等待视频加载
+                identifyVideo.onloadedmetadata = () => {
+                    // 设置画布尺寸
+                    identifyCanvas.width = identifyVideo.videoWidth;
+                    identifyCanvas.height = identifyVideo.videoHeight;
+                    
+                    // 开始人脸检测
+                    isIdentifying = true;
+                    detectFacesForIdentification();
+                };
+                
+            } catch (err) {
+                console.error("无法访问摄像头: ", err);
+                alert("无法访问摄像头，请确保：\n1. 已授权摄像头权限\n2. 使用HTTPS协议访问\n3. 使用现代浏览器如Chrome或Edge");
+                // 返回主界面
+                identifyPanel.classList.remove('active');
+                mainPanel.classList.add('active');
+            }
+        });
+        
+        // 采集照片
+        captureBtn.addEventListener('click', async () => {
+            // 检测当前视频帧中的人脸
+            const detections = await faceapi
+                .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions())
+                .withFaceLandmarks()
+                .withFaceDescriptors();
+            
+            if (detections.length > 0) {
+                // 选择最大的人脸
+                let maxArea = 0;
+                let maxIndex = 0;
+                detections.forEach((det, index) => {
+                    const box = det.detection.box;
+                    const area = box.width * box.height;
+                    if (area > maxArea) {
+                        maxArea = area;
+                        maxIndex = index;
+                    }
+                });
+                const detection = detections[maxIndex];
+                
+                // 保存检测结果
+                window.currentDetection = detection;
+                
+                // 创建canvas用于拍照
+                const canvas = document.createElement('canvas');
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                
+                // 显示输入名字的界面
+                captureBtn.style.display = 'none';
+                nameInput.style.display = 'block';
+                
+                // 保存图片数据
+                window.capturedImage = canvas.toDataURL('image/png');
+                
+                // 更新步骤指示器
+                updateStepIndicator(2);
+            } else {
+                alert("未检测到人脸，请确保面部在摄像头范围内");
+            }
+        });
+        
+        // 更新步骤指示器
+        function updateStepIndicator(step) {
+            const steps = document.querySelectorAll('.step');
+            steps.forEach((s, index) => {
+                if (index < step) {
+                    s.classList.add('active');
+                } else {
+                    s.classList.remove('active');
+                }
+            });
+        }
+        
+        // 保存名字
+        saveNameBtn.addEventListener('click', () => {
+            const name = faceNameInput.value.trim();
+            if (!name) {
+                alert("请输入姓名！");
+                return;
+            }
+            
+            // 检查是否已存在同名
+            const existingFace = faceData.find(face => face.name === name);
+            if (existingFace) {
+                if (!confirm(`已存在名为"${name}"的人脸数据，是否覆盖？`)) {
+                    return;
+                }
+                // 移除已存在的同名数据
+                faceData = faceData.filter(face => face.name !== name);
+            }
+            
+            nameInput.style.display = 'none';
+            featurePoints.style.display = 'block';
+            
+            // 设置特征点canvas尺寸
+            featureCanvas.width = 600;
+            featureCanvas.height = 450;
+            
+            // 绘制图片
+            const img = new Image();
+            img.onload = function() {
+                featureCtx.drawImage(img, 0, 0, featureCanvas.width, featureCanvas.height);
+                
+                // 绘制特征点
+                const resizedDetection = faceapi.resizeResults(window.currentDetection, {
+                    width: featureCanvas.width,
+                    height: featureCanvas.height
+                });
+                
+                // 绘制蓝色边界框
+                featureCtx.strokeStyle = '#3498db';
+                featureCtx.lineWidth = 3;
+                const box = resizedDetection.detection.box;
+                featureCtx.strokeRect(box.x, box.y, box.width, box.height);
+                
+                // 绘制特征点
+                featureCtx.strokeStyle = '#9b59b6';
+                featureCtx.lineWidth = 2;
+                drawLandmarks(featureCtx, resizedDetection.landmarks.positions, true);
+                
+                featureCtx.fillStyle = '#e74c3c';
+                resizedDetection.landmarks.positions.forEach(point => {
+                    featureCtx.beginPath();
+                    featureCtx.arc(point.x, point.y, 3, 0, 2 * Math.PI);
+                    featureCtx.fill();
+                });
+                
+                // 保存人脸数据
+                faceData.push({
+                    name: name,
+                    image: window.capturedImage,
+                    descriptor: Array.from(window.currentDetection.descriptor) // 转换为普通数组存储
+                });
+                
+                // 更新本地存储
+                localStorage.setItem('faceData', JSON.stringify(faceData));
+                
+                // 重新加载人脸描述符
+                loadFaceDescriptors();
+                
+                // 显示成功消息
+                collectSuccess.style.display = 'block';
+                
+                // 重置输入框
+                faceNameInput.value = '';
+                
+                // 更新步骤指示器
+                updateStepIndicator(3);
+            };
+            img.src = window.capturedImage;
+        });
+        
+        // 继续录入
+        continueCollectBtn.addEventListener('click', () => {
+            collectSuccess.style.display = 'none';
+            featurePoints.style.display = 'none';
+            captureBtn.style.display = 'block';
+            
+            // 重置步骤指示器
+            updateStepIndicator(1);
+        });
+        
+        // 去识别
+        goToIdentifyBtn.addEventListener('click', () => {
+            collectPanel.classList.remove('active');
+            identifyPanel.classList.add('active');
+            
+            // 停止采集界面的摄像头
+            isCollecting = false;
+            const stream = video.srcObject;
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+            
+            // 启动识别界面的摄像头
+            getCameraStream()
+            .then(stream => {
+                identifyVideo.srcObject = stream;
+                
+                // 等待视频加载
+                identifyVideo.onloadedmetadata = () => {
+                    // 设置画布尺寸
+                    identifyCanvas.width = identifyVideo.videoWidth;
+                    identifyCanvas.height = identifyVideo.videoHeight;
+                    
+                    // 开始人脸检测
+                    isIdentifying = true;
+                    detectFacesForIdentification();
+                };
+            })
+            .catch(err => {
+                console.error("无法访问摄像头: ", err);
+                alert("无法访问摄像头，请确保：\n1. 已授权摄像头权限\n2. 使用HTTPS协议访问\n3. 使用现代浏览器如Chrome或Edge");
+            });
+        });
+        
+        // 识别照片 - 使用当前帧匹配结果
+        identifyCaptureBtn.addEventListener('click', async () => {
+            // 使用当前帧的匹配结果，而不是重新检测
+            if (currentFrameMatches.length === 0) {
+                alert("未检测到人脸，请确保面部在摄像头范围内");
+                return;
+            }
+            
+            // 选择匹配度最高的人脸
+            let bestMatch = currentFrameMatches[0].bestMatch;
+            let detection = currentFrameMatches[0].detection;
+            
+            for (let i = 1; i < currentFrameMatches.length; i++) {
+                if (currentFrameMatches[i].bestMatch.distance < bestMatch.distance) {
+                    bestMatch = currentFrameMatches[i].bestMatch;
+                    detection = currentFrameMatches[i].detection;
+                }
+            }
+            
+            // 保存检测结果
+            window.identifyDetection = detection;
+            
+            // 创建canvas用于拍照
+            const canvas = document.createElement('canvas');
+            canvas.width = identifyVideo.videoWidth;
+            canvas.height = identifyVideo.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(identifyVideo, 0, 0, canvas.width, canvas.height);
+            
+            // 保存图片数据
+            window.identifyImage = canvas.toDataURL('image/png');
+            
+            // 隐藏拍照按钮，显示结果
+            identifyCaptureBtn.style.display = 'none';
+            identifyResult.style.display = 'block';
+            
+            // 匹配结果
+            let matchResult = { percentage: 0, name: "未知", image: "" };
+            
+            if (bestMatch.distance < 0.6) {
+                const percentage = ((1 - bestMatch.distance) * 100).toFixed(1);
+                const matchedFace = faceData.find(face => face.name === bestMatch.label);
+                
+                matchResult = {
+                    percentage: percentage,
+                    name: bestMatch.label,
+                    image: matchedFace ? matchedFace.image : ""
+                };
+            }
+            
+            // 显示匹配结果
+            matchPercentage.textContent = `${matchResult.percentage}%`;
+            primaryFace.textContent = matchResult.name;
+            
+            // 显示性别 - 转换为中文
+            const gender = detection.gender ? genderMap[detection.gender] || detection.gender : "未知";
+            genderResult.textContent = gender;
+            
+            // 显示情绪 - 转换为中文并添加表情符号
+            if (detection.expressions) {
+                const expressions = detection.expressions;
+                const dominantExpression = expressions.asSortedArray()[0];
+                const emotionText = emotionMap[dominantExpression.expression] || dominantExpression.expression;
+                emotionResult.innerHTML = `<div class="emotion-display">${emotionText} (${(dominantExpression.probability * 100).toFixed(1)}%)</div>`;
+            } else {
+                emotionResult.textContent = "未知";
+            }
+            
+            // 修改匹配文本
+            if (matchResult.percentage > 70) {
+                matchText.textContent = `据人脸比对，这位是${matchResult.name}！`;
+            } else if (matchResult.percentage > 0) {
+                matchText.textContent = `据人脸比对，这位可能是${matchResult.name}，但匹配度较低。`;
+            } else {
+                matchText.textContent = "据人脸比对，未在库中找到匹配记录。";
+            }
+        });
+        
+        // 再次识别
+        identifyAgainBtn.addEventListener('click', () => {
+            identifyResult.style.display = 'none';
+            identifyCaptureBtn.style.display = 'block';
+        });
+        
+        // 返回主页
+        backToMainBtn.addEventListener('click', () => {
+            identifyPanel.classList.remove('active');
+            mainPanel.classList.add('active');
+            
+            // 停止识别界面的摄像头
+            isIdentifying = false;
+            const stream = identifyVideo.srcObject;
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+        });
+        
+        // 初始化应用
+        init();
+    </script>
+</body>
+</html>
